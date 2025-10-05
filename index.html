@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <title>SmartBoard — MVP</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="https://i.postimg.cc/1Xk9bjC2/Copilot-20250921-112342.png" sizes="any">
+  <meta name="theme-color" content="#0B1220">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar glass">
+      <div class="left">
+        <div class="logo">🟩</div>
+        <input id="boardTitle" class="title" value="My Board" aria-label="Board title"/>
+      </div>
+      <div class="center page-nav">
+        <button id="prevPage" class="icon" title="Prev page">⟨</button>
+        <span id="pageIndicator">1 / 1</span>
+        <button id="nextPage" class="icon" title="Next page">⟩</button>
+        <button id="addPage" class="btn small">+ Add Page</button>
+      </div>
+      <div class="right">
+        <button id="shareBtn" class="btn glass">Share</button>
+        <div id="avatars" class="avatars"></div>
+        <button id="profileBtn" class="icon">👤</button>
+      </div>
+    </header>
+
+    <aside class="toolbar glass" aria-label="Left toolbar">
+      <button class="tool active" data-tool="select" title="Select (V)">🖱</button>
+      <button class="tool" data-tool="pen" title="Pen (P)">✏️</button>
+      <button class="tool" data-tool="highlighter" title="Highlighter (H)">🖍</button>
+      <button class="tool" data-tool="eraser" title="Eraser (E)">🧽</button>
+      <button class="tool" data-tool="text" title="Text (T)">🔤</button>
+      <button class="tool" data-tool="shape" title="Shapes (S)">⬛</button>
+      <button class="tool" data-tool="image" title="Image/Media (I)">🖼</button>
+      <button class="tool" data-tool="sticky" title="Sticky Note (N)">🗒</button>
+      <button class="tool" data-tool="laser" title="Laser (L)">🔴</button>
+      <button class="tool" data-tool="hand" title="Pan/Zoom (Space)">✋</button>
+      <div class="sep"></div>
+      <button id="undoBtn" class="tool" title="Undo (Ctrl+Z)">↶</button>
+      <button id="redoBtn" class="tool" title="Redo (Ctrl+Shift+Z)">↷</button>
+      <div class="sep"></div>
+      <button id="recordBtn" class="tool" title="Record Session">⏺</button>
+
+      <div id="penPanel" class="floating-panel hidden">
+        <label>Color <input type="color" id="penColor" value="#22d3ee"></label>
+        <label>Size <input type="range" id="penSize" min="1" max="40" value="6"></label>
+        <label><input type="checkbox" id="penSmoothing" checked> Smoothing</label>
+      </div>
+      <div id="eraserPanel" class="floating-panel hidden">
+        <label>Eraser Size <input type="range" id="eraserSize" min="4" max="120" value="20"></label>
+        <small>Eraser removes ink where stroked</small>
+      </div>
+      <div id="hlPanel" class="floating-panel hidden">
+        <label>Color <input type="color" id="hlColor" value="#ff6b6b"></label>
+        <label>Size <input type="range" id="hlSize" min="4" max="80" value="20"></label>
+        <small>Highlighter is semi-transparent</small>
+      </div>
+      <div id="shapePanel" class="floating-panel hidden grid">
+        <button class="shape-opt" data-shape="rect">▭</button>
+        <button class="shape-opt" data-shape="ellipse">◯</button>
+        <button class="shape-opt" data-shape="line">／</button>
+        <button class="shape-opt" data-shape="arrow">➤</button>
+      </div>
+      <input id="imageInput" type="file" accept="image/*" class="hidden"/>
+      <div id="textMini" class="floating-panel hidden">
+        <label>Font
+          <select id="fontFamily">
+            <option value="Inter, system-ui, sans-serif">Inter</option>
+            <option value="Poppins, system-ui, sans-serif">Poppins</option>
+            <option value="system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica Neue, Arial, sans-serif">System UI</option>
+          </select>
+        </label>
+        <label>Size <input type="number" id="fontSize" value="42" min="10" max="200"></label>
+        <label>Color <input type="color" id="fontColor" value="#ffffff"></label>
+      </div>
+    </aside>
+
+    <main id="stageWrap">
+      <div id="grid" class="grid"></div>
+      <canvas id="board" width="1920" height="1080"></canvas>
+      <svg id="overlay" class="overlay" width="1920" height="1080"></svg>
+      <div id="laserDot" class="laser hidden"></div>
+    </main>
+
+    <aside class="rightbar glass" aria-label="Right sidebar">
+      <div class="tabs">
+        <button class="tab active" data-tab="layers">Layers</button>
+        <button class="tab" data-tab="pages">Pages</button>
+        <button class="tab" data-tab="chat">Chat</button>
+        <button class="tab" data-tab="settings">Settings</button>
+      </div>
+      <div class="panel" id="panel-layers">
+        <ul id="layerList" class="list"></ul>
+      </div>
+      <div class="panel hidden" id="panel-pages">
+        <ul id="thumbs" class="thumbs"></ul>
+      </div>
+      <div class="panel hidden" id="panel-chat">
+        <div id="chatLog" class="chat-log"></div>
+        <div class="chat-input">
+          <input id="chatText" placeholder="Type message…" />
+          <button id="sendChat">Send</button>
+        </div>
+      </div>
+      <div class="panel hidden" id="panel-settings">
+        <button id="exportPNGBtn" class="btn wide">Export PNG</button>
+        <div class="row">
+          <label><input type="checkbox" id="toggleGrid" checked> Show grid</label>
+          <label><input type="checkbox" id="snapGrid" checked> Snap to grid</label>
+        </div>
+        <div class="row">
+          <label>Zoom <input type="range" id="zoomSlider" min="25" max="300" value="100"></label>
+          <button id="fitBtn" class="btn small">Fit</button>
+        </div>
+        <div class="row">
+          <button id="saveBtn" class="btn">Save</button>
+          <button id="loadBtn" class="btn">Load</button>
+          <button id="clearBtn" class="btn danger">Clear Page</button>
+        </div>
+        <div class="row">
+          <button id="installBtn" class="btn">Install App (PWA)</button>
+          <button id="fsBtn" class="btn">Fullscreen</button>
+        </div>
+      </div>
+    </aside>
+
+    <footer class="bottombar glass">
+      <div class="left">
+        <button id="undoBtn2" class="btn small">Undo</button>
+        <button id="redoBtn2" class="btn small">Redo</button>
+        <button id="clearBtn2" class="btn small danger">Clear</button>
+      </div>
+      <div class="center">
+        <button id="gridBtn" class="btn small">Grid</button>
+        <button id="snapBtn" class="btn small">Snap</button>
+        <span id="zoomLabel">100%</span>
+      </div>
+      <div class="right">
+        <button id="exportQuick" class="btn small">Export PNG</button>
+        <button id="helpBtn" class="btn small">?</button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
